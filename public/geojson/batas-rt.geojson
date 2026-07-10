@@ -1,0 +1,175 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "rt-0101",
+        "name": "RT 01",
+        "type": "rt",
+        "rt": "01",
+        "rw": "01"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [109.7115, -6.9085],
+          [109.7115, -6.9105]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "rt-0201",
+        "name": "RT 02",
+        "type": "rt",
+        "rt": "02",
+        "rw": "01"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [109.7125, -6.9082],
+          [109.7125, -6.9100]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "rt-0301",
+        "name": "RT 03",
+        "type": "rt",
+        "rt": "03",
+        "rw": "01"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [109.7135, -6.9085],
+          [109.7135, -6.9110]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "rt-0401",
+        "name": "RT 04",
+        "type": "rt",
+        "rt": "04",
+        "rw": "01"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [109.7110, -6.9110],
+          [109.7130, -6.9110]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "rt-0501",
+        "name": "RT 05",
+        "type": "rt",
+        "rt": "05",
+        "rw": "01"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [109.7110, -6.9120],
+          [109.7130, -6.9120]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "rt-0102",
+        "name": "RT 01",
+        "type": "rt",
+        "rt": "01",
+        "rw": "02"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [109.7150, -6.9085],
+          [109.7150, -6.9105]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "rt-0202",
+        "name": "RT 02",
+        "type": "rt",
+        "rt": "02",
+        "rw": "02"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [109.7160, -6.9088],
+          [109.7160, -6.9110]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "rt-0302",
+        "name": "RT 03",
+        "type": "rt",
+        "rt": "03",
+        "rw": "02"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [109.7170, -6.9090],
+          [109.7170, -6.9115]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "rt-0402",
+        "name": "RT 04",
+        "type": "rt",
+        "rt": "04",
+        "rw": "02"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [109.7150, -6.9115],
+          [109.7175, -6.9115]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "rt-0502",
+        "name": "RT 05",
+        "type": "rt",
+        "rt": "05",
+        "rw": "02"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [109.7155, -6.9125],
+          [109.7170, -6.9125]
+        ]
+      }
+    }
+  ]
+}

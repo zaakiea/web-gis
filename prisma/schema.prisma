@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  password  String
+  createdAt DateTime @default(now())
+}
+
+model PointOfInterest {
+  id          String   @id @default(uuid())
+  title       String
+  category    String
+  description String?  @db.Text
+  latitude    Float
+  longitude   Float
+  imageUrl    String?
+  address     String?
+  contact     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products Product[]
+  qrCodes  QRCode[]
+
+  @@index([latitude, longitude])
+  @@index([category])
+}
+
+model Product {
+  id         String   @id @default(uuid())
+  poiId      String
+  name       String
+  philosophy String?
+  price      Decimal
+  imageUrl   String
+
+  poi PointOfInterest @relation(fields: [poiId], references: [id], onDelete: Cascade)
+}
+
+model Cashflow {
+  id          String   @id @default(uuid())
+  date        DateTime @default(now())
+  type        String
+  amount      Decimal
+  description String
+}
+
+model Archive {
+  id        String   @id @default(uuid())
+  title     String
+  content   String   @db.Text
+  category  String
+  imageUrl  String?
+}
+
+model QRCode {
+  id        String @id @default(uuid())
+  poiId     String?
+  targetUrl String
+  scanCount Int    @default(0)
+
+  poi PointOfInterest? @relation(fields: [poiId], references: [id])
+}
