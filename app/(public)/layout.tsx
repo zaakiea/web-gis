@@ -9,7 +9,7 @@ export default function PublicLayout({
     <div className="min-h-screen bg-white">
       <header className="border-b">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-          <Link href="/" className="text-xl font-bold text-gray-900">
+          <Link href="/peta" className="text-xl font-bold text-gray-900">
             SIBATIK-GIS
           </Link>
           <nav className="flex gap-6">
@@ -20,22 +20,10 @@ export default function PublicLayout({
               Peta
             </Link>
             <Link
-              href="/katalog"
+              href="/login"
               className="text-sm font-medium text-gray-600 hover:text-gray-900"
             >
-              Katalog
-            </Link>
-            <Link
-              href="/edukasi"
-              className="text-sm font-medium text-gray-600 hover:text-gray-900"
-            >
-              Edukasi
-            </Link>
-            <Link
-              href="/tentang"
-              className="text-sm font-medium text-gray-600 hover:text-gray-900"
-            >
-              Tentang
+              Admin
             </Link>
           </nav>
         </div>

@@ -1,32 +1,26 @@
 # SIBATIK-GIS
 
-**Sistem Informasi, Buku Kas, & Peta Terintegrasi Batik Rifaiyah**
+**Sistem Informasi & Peta Terintegrasi Batik Rifaiyah**
 
-Enterprise Web GIS Platform untuk mengelola, memvisualisasikan, dan menganalisis informasi geospasial UMKM Batik Rifaiyah di Desa Kalipucang Wetan, Kecamatan Batang, Jawa Tengah.
+Web GIS Platform untuk mengelola dan memvisualisasikan informasi geospasial UMKM Batik Rifaiyah di Desa Kalipucang Wetan, Kecamatan Batang, Jawa Tengah.
 
-## Fitur Utama
+## Fitur
 
-### Web GIS
+### WebGIS (Public)
 - Peta interaktif menggunakan OpenStreetMap + Leaflet
 - Marker clustering untuk ribuan POI
 - Layer control (OpenStreetMap & Satellite Esri)
 - Geolocation (posisi pengguna)
-- Routing/wayfinding menggunakan OSRM
+- Routing/wayfinding menuju POI
 - Filter kategori (UMKM, Sejarah, Fasilitas Publik, Wisata, Pendidikan)
 - Batas wilayah desa, RW, dan RT (GeoJSON)
+- Zoom-dependent label
 
-### Admin Dashboard
+### Admin Panel
 - CRUD Point of Interest (POI)
 - Interactive Coordinate Picker (klik/drag pada peta)
 - GeoJSON Export & Import
-- Buku Kas (Cashflow management)
-- Kelola Produk & Arsip
-
-### Public Pages
-- `/peta` - Web GIS dengan fitur lengkap
-- `/katalog` - Katalog produk batik
-- `/edukasi` - Pusat pengetahuan
-- `/tentang` - Tentang Batik Rifaiyah
+- Kategori POI dengan warna marker
 
 ## Tech Stack
 
@@ -46,49 +40,32 @@ Enterprise Web GIS Platform untuk mengelola, memvisualisasikan, dan menganalisis
 
 ```
 app/
-├── (public)/          # Halaman publik
-│   ├── peta/          # Web GIS
-│   ├── katalog/       # Katalog produk
-│   ├── edukasi/       # Pusat pengetahuan
-│   └── tentang/       # Tentang
-├── admin/             # Dashboard admin
-│   ├── peta/          # GIS Manager
-│   ├── buku-kas/      # Cashflow
-│   ├── katalog/       # Produk
-│   ├── arsip/         # Arsip
-│   └── qr/            # QR Manager
-├── api/               # API routes
-├── data/              # Data Access Layer (DAL)
-│   ├── admin/
-│   └── public/
-└── qr/                # Dynamic QR router
+├── (public)/peta/        # WebGIS public
+├── (auth)/login/         # Login admin
+├── admin/peta/           # Admin GIS Manager
+├── api/poi/              # POI API endpoints
+└── data/                 # Data Access Layer (DAL)
 
 components/
-├── map/               # Komponen peta
-├── general/           # Komponen umum
-└── ui/                # Komponen UI (shadcn)
+├── map/                  # Komponen peta
+├── general/              # Komponen umum
+└── ui/                   # Komponen UI (shadcn)
 
 prisma/
-├── schema.prisma      # Database schema
-└── seed.ts            # Seed data
+├── schema.prisma         # Database schema
+└── seed.ts               # Seed data
 ```
 
 ## Database Schema
 
 - **Admin** - User administrator
-- **PointOfInterest** - Lokasi/batas wilayah
-- **Product** - Produk batik
-- **Cashflow** - Transaksi keuangan
-- **Archive** - Arsip/dokumen
-- **QRCode** - QR code dinamis
+- **PointOfInterest** - Lokasi/batas wilayah (POI)
 
 ## Instalasi
 
 ### Prasyarat
-
 - Node.js 18+
 - PostgreSQL
-- npm atau yarn
 
 ### Setup
 
@@ -157,29 +134,6 @@ Password: admin123
 | Batas Desa | Polygon biru | 11 |
 | Batas RW | Polygon hijau putus | 13 |
 | Batas RT | Garis oranye | 15 |
-
-## Deployment
-
-### Vercel
-
-```bash
-npm run build
-```
-
-Deploy ke Vercel atau platform lain yang mendukung Next.js.
-
-### Docker
-
-```dockerfile
-FROM node:18-alpine AS base
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci
-COPY . .
-RUN npm run build
-EXPOSE 3000
-CMD ["npm", "start"]
-```
 
 ## License
 

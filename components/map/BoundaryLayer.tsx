@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { GeoJSON, useMap } from "react-leaflet";
 import L from "leaflet";
 
@@ -92,6 +92,7 @@ export default function BoundaryLayer({
   const [geoKey, setGeoKey] = useState(0);
   const map = useMap();
   const [currentZoom, setCurrentZoom] = useState(map.getZoom());
+  const labelMarkersRef = useRef<L.Marker[]>([]);
 
   const fetchData = useCallback(async () => {
     try {
@@ -119,6 +120,17 @@ export default function BoundaryLayer({
   useEffect(() => {
     setGeoKey((k) => k + 1);
   }, [visible, currentZoom]);
+
+  useEffect(() => {
+    return () => {
+      labelMarkersRef.current.forEach((marker) => {
+        if (map.hasLayer(marker)) {
+          map.removeLayer(marker);
+        }
+      });
+      labelMarkersRef.current = [];
+    };
+  }, [geoKey, map]);
 
   if (!visible || !data?.features?.length) return null;
 
@@ -156,7 +168,8 @@ export default function BoundaryLayer({
             iconSize: [60, 16],
             iconAnchor: [30, 8],
           });
-          L.marker(center, { icon, interactive: false }).addTo(map);
+          const marker = L.marker(center, { icon, interactive: false }).addTo(map);
+          labelMarkersRef.current.push(marker);
         }
       }}
     />

@@ -8,7 +8,7 @@ import { Loader2 } from "lucide-react";
 export default function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/admin/dashboard";
+  const callbackUrl = searchParams.get("callbackUrl") || "/admin/peta";
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 

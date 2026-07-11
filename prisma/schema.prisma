@@ -14,6 +14,40 @@ model Admin {
   createdAt DateTime @default(now())
 }
 
+model Product {
+  id          String   @id @default(uuid())
+  poiId       String
+  name        String
+  philosophy  String?
+  price       Decimal  @db.Decimal(65, 30)
+  imageUrl    String
+  poi         PointOfInterest @relation(fields: [poiId], references: [id], onDelete: Cascade)
+}
+
+model Cashflow {
+  id          String   @id @default(uuid())
+  date        DateTime @default(now())
+  type        String
+  amount      Decimal  @db.Decimal(65, 30)
+  description String
+}
+
+model Archive {
+  id          String   @id @default(uuid())
+  title       String
+  content     String
+  category    String
+  imageUrl    String?
+}
+
+model QRCode {
+  id          String   @id @default(uuid())
+  poiId       String?
+  targetUrl   String
+  scanCount   Int      @default(0)
+  poi         PointOfInterest? @relation(fields: [poiId], references: [id], onDelete: SetNull)
+}
+
 model PointOfInterest {
   id          String   @id @default(uuid())
   title       String
@@ -25,48 +59,17 @@ model PointOfInterest {
   address     String?
   contact     String?
 
+  // Data khusus rumah ibu pembatik
+  namaPembatik  String?
+  motifUnggulan String?
+  statusAktif   Boolean  @default(true)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  products Product[]
-  qrCodes  QRCode[]
+  products  Product[]
+  qrCodes   QRCode[]
 
   @@index([latitude, longitude])
   @@index([category])
-}
-
-model Product {
-  id         String   @id @default(uuid())
-  poiId      String
-  name       String
-  philosophy String?
-  price      Decimal
-  imageUrl   String
-
-  poi PointOfInterest @relation(fields: [poiId], references: [id], onDelete: Cascade)
-}
-
-model Cashflow {
-  id          String   @id @default(uuid())
-  date        DateTime @default(now())
-  type        String
-  amount      Decimal
-  description String
-}
-
-model Archive {
-  id        String   @id @default(uuid())
-  title     String
-  content   String   @db.Text
-  category  String
-  imageUrl  String?
-}
-
-model QRCode {
-  id        String @id @default(uuid())
-  poiId     String?
-  targetUrl String
-  scanCount Int    @default(0)
-
-  poi PointOfInterest? @relation(fields: [poiId], references: [id])
 }

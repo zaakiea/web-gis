@@ -4,7 +4,8 @@ import { useState, useCallback, useMemo } from "react";
 import dynamic from "next/dynamic";
 import CategoryFilter from "@/components/map/CategoryFilter";
 import BoundaryFilter from "@/components/map/BoundaryFilter";
-import { MapPin, Navigation, Crosshair } from "lucide-react";
+import SearchBox from "@/components/map/SearchBox";
+import { MapPin, Navigation, Crosshair, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 const BaseMap = dynamic(() => import("@/components/map/BaseMap"), {
@@ -30,16 +31,23 @@ const BoundaryLayer = dynamic(() => import("@/components/map/BoundaryLayer"), {
   ssr: false,
 });
 
+const MapFlyTo = dynamic(() => import("@/components/map/MapFlyTo"), {
+  ssr: false,
+});
+
 interface POI {
   id: string;
   title: string;
   category: string;
-  description?: string | null;
+  description: string | null;
   latitude: number;
   longitude: number;
-  imageUrl?: string | null;
-  address?: string | null;
-  contact?: string | null;
+  imageUrl: string | null;
+  address: string | null;
+  contact: string | null;
+  namaPembatik: string | null;
+  motifUnggulan: string | null;
+  statusAktif: boolean;
 }
 
 interface PetaClientProps {
@@ -58,6 +66,9 @@ export default function PetaClient({ pois }: PetaClientProps) {
   const [routingDestination, setRoutingDestination] = useState<[number, number] | null>(null);
   const [routeInfo, setRouteInfo] = useState<{ distance: string; duration: string } | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [searchResults, setSearchResults] = useState<POI[]>([]);
+  const [activeSearchId, setActiveSearchId] = useState<string | null>(null);
+  const [flyToTarget, setFlyToTarget] = useState<{ lat: number; lng: number; zoom: number } | null>(null);
 
   const [showDesa, setShowDesa] = useState(true);
   const [showRw, setShowRw] = useState(false);
@@ -66,6 +77,10 @@ export default function PetaClient({ pois }: PetaClientProps) {
   const filteredPois = useMemo(() => {
     return pois.filter((poi) => selectedCategories.includes(poi.category));
   }, [pois, selectedCategories]);
+
+  const displayPois = useMemo(() => {
+    return filteredPois;
+  }, [filteredPois]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -109,6 +124,29 @@ export default function PetaClient({ pois }: PetaClientProps) {
     setRoutingDestination(null);
   }, []);
 
+  const handleSearchResultsChange = useCallback((results: POI[]) => {
+    setSearchResults(results);
+    setActiveSearchId(null);
+  }, []);
+
+  const handleSearchSelect = useCallback((poi: POI) => {
+    setActiveSearchId(poi.id);
+    setRoutingDestination([poi.latitude, poi.longitude]);
+    setRouteInfo(null);
+    // Fly to location with zoom
+    setFlyToTarget({ lat: poi.latitude, lng: poi.longitude, zoom: 17 });
+  }, []);
+
+  const handleClearSearch = useCallback(() => {
+    setSearchResults([]);
+    setActiveSearchId(null);
+    setFlyToTarget(null);
+  }, []);
+
+  const handleFlyToComplete = useCallback(() => {
+    setFlyToTarget(null);
+  }, []);
+
   return (
     <div className="relative h-[calc(100vh-4rem)]">
       <BaseMap className="h-full w-full">
@@ -127,7 +165,11 @@ export default function PetaClient({ pois }: PetaClientProps) {
           visible={showRt}
           minZoom={15}
         />
-        <MapMarkers pois={filteredPois} onNavigate={handleNavigate} />
+        <MapMarkers 
+          pois={displayPois} 
+          onNavigate={handleNavigate} 
+          highlightId={activeSearchId}
+        />
         <LocationMarker onLocationFound={handleLocationFound} />
         <RoutingMachine
           userPosition={userPosition}
@@ -135,8 +177,10 @@ export default function PetaClient({ pois }: PetaClientProps) {
           onRouteFound={handleRouteFound}
           onRouteClear={handleRouteClear}
         />
+        <MapFlyTo target={flyToTarget} onComplete={handleFlyToComplete} />
       </BaseMap>
 
+      {/* Sidebar Toggle */}
       <button
         onClick={() => setSidebarOpen(!sidebarOpen)}
         className="absolute left-3 top-3 z-[1000] rounded-lg bg-white p-2 shadow-lg hover:bg-gray-50"
@@ -144,12 +188,58 @@ export default function PetaClient({ pois }: PetaClientProps) {
         <MapPin className="h-5 w-5 text-gray-700" />
       </button>
 
+      {/* Sidebar Panel */}
       <div
         className={cn(
-          "absolute left-14 top-3 z-[1000] w-64 space-y-3 transition-all duration-200",
+          "absolute left-14 top-3 z-[1000] w-80 space-y-3 transition-all duration-200",
           sidebarOpen ? "opacity-100" : "pointer-events-none opacity-0"
         )}
       >
+        <div className="rounded-lg border bg-white p-4 shadow-lg">
+          <SearchBox 
+            pois={filteredPois} 
+            onSelect={handleSearchSelect}
+            onResultsChange={handleSearchResultsChange}
+            placeholder="Cari nama pembatik, motif, alamat..."
+          />
+          
+          {searchResults.length > 0 && (
+            <div className="mt-3">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-xs font-medium text-gray-600">
+                  {searchResults.length} hasil ditemukan
+                </span>
+                <button
+                  onClick={handleClearSearch}
+                  className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800"
+                >
+                  <X className="h-3 w-3" />
+                  Tampilkan semua
+                </button>
+              </div>
+              <div className="max-h-48 overflow-y-auto space-y-1">
+                {searchResults.map((poi) => (
+                  <button
+                    key={poi.id}
+                    onClick={() => handleSearchSelect(poi)}
+                    className={cn(
+                      "w-full rounded-md px-3 py-2 text-left text-sm transition-colors",
+                      activeSearchId === poi.id
+                        ? "bg-blue-50 border border-blue-200"
+                        : "hover:bg-gray-50"
+                    )}
+                  >
+                    <div className="font-medium text-gray-900">{poi.title}</div>
+                    <div className="text-xs text-gray-500">
+                      {poi.namaPembatik} · {poi.motifUnggulan || poi.category}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
         <CategoryFilter
           selectedCategories={selectedCategories}
           onToggle={handleToggle}
@@ -198,7 +288,10 @@ export default function PetaClient({ pois }: PetaClientProps) {
 
       <div className="absolute bottom-3 left-3 z-[1000] rounded-lg bg-white px-3 py-2 shadow-lg">
         <p className="text-xs text-gray-500">
-          {filteredPois.length} dari {pois.length} lokasi ditampilkan
+          {searchResults.length > 0 
+            ? `${searchResults.length} hasil pencarian`
+            : `${displayPois.length} dari ${pois.length} lokasi ditampilkan`
+          }
         </p>
       </div>
     </div>

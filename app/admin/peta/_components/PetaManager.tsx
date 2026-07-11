@@ -1,13 +1,17 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
-import { Plus, Loader2, RefreshCw, MapPin } from "lucide-react";
+import { Plus, Loader2, RefreshCw, MapPin, Filter, Search, ChevronLeft, ChevronRight } from "lucide-react";
 import PoiForm from "./PoiForm";
 import PoiTable from "./PoiTable";
 import GeoJsonExport from "./GeoJsonExport";
 import GeoJsonImport from "./GeoJsonImport";
+import CategoryFilter from "@/components/map/CategoryFilter";
+import BoundaryFilter from "@/components/map/BoundaryFilter";
+import SearchBox from "@/components/map/SearchBox";
+import { cn } from "@/lib/cn";
 
 const AdminMap = dynamic(() => import("@/components/map/AdminMap"), {
   ssr: false,
@@ -17,6 +21,25 @@ const AdminMap = dynamic(() => import("@/components/map/AdminMap"), {
     </div>
   ),
 });
+
+const BoundaryLayer = dynamic(() => import("@/components/map/BoundaryLayer"), {
+  ssr: false,
+});
+
+interface SearchResult {
+  id: string;
+  title: string;
+  category: string;
+  description: string | null;
+  latitude: number;
+  longitude: number;
+  namaPembatik?: string | null;
+  address?: string | null;
+  imageUrl?: string | null;
+  contact?: string | null;
+  motifUnggulan?: string | null;
+  statusAktif?: boolean;
+}
 
 interface Poi {
   id: string;
@@ -28,7 +51,9 @@ interface Poi {
   imageUrl: string | null;
   address: string | null;
   contact: string | null;
-  _count?: { products: number; qrCodes: number };
+  namaPembatik: string | null;
+  motifUnggulan: string | null;
+  statusAktif: boolean;
 }
 
 interface PetaManagerProps {
@@ -42,6 +67,43 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
   const [selectedPoi, setSelectedPoi] = useState<Poi | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [view, setView] = useState<"map" | "table">("map");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  // Filter states
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([
+    "UMKM",
+    "Sejarah",
+    "Fasilitas Publik",
+    "Wisata",
+    "Pendidikan",
+  ]);
+  const [showDesa, setShowDesa] = useState(true);
+  const [showRw, setShowRw] = useState(false);
+  const [showRt, setShowRt] = useState(false);
+
+  // Pagination states for table
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+
+  const filteredPois = useMemo(() => {
+    return pois.filter((poi) => selectedCategories.includes(poi.category));
+  }, [pois, selectedCategories]);
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    pois.forEach((poi) => {
+      counts[poi.category] = (counts[poi.category] || 0) + 1;
+    });
+    return counts;
+  }, [pois]);
+
+  // Pagination logic
+  const totalPages = Math.ceil(pois.length / itemsPerPage);
+  const paginatedPois = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return pois.slice(start, start + itemsPerPage);
+  }, [pois, currentPage]);
 
   const refreshPois = useCallback(async () => {
     setRefreshing(true);
@@ -55,6 +117,31 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
       setRefreshing(false);
     }
   }, []);
+
+  const handleToggleCategory = useCallback((category: string) => {
+    setSelectedCategories((prev) =>
+      prev.includes(category)
+        ? prev.filter((c) => c !== category)
+        : [...prev, category]
+    );
+  }, []);
+
+  const handleSelectAllCategories = useCallback(() => {
+    setSelectedCategories(["UMKM", "Sejarah", "Fasilitas Publik", "Wisata", "Pendidikan"]);
+  }, []);
+
+  const handleClearAllCategories = useCallback(() => {
+    setSelectedCategories([]);
+  }, []);
+
+  const handleSearchSelect = useCallback((poi: SearchResult) => {
+    const fullPoi = pois.find((p) => p.id === poi.id);
+    if (fullPoi) {
+      setSelectedPoi(fullPoi);
+      setFormMode("edit");
+      setFormOpen(true);
+    }
+  }, [pois]);
 
   function handleAdd() {
     setFormMode("add");
@@ -90,6 +177,9 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
     imageUrl: string;
     address: string;
     contact: string;
+    namaPembatik: string;
+    motifUnggulan: string;
+    statusAktif: boolean;
     id?: string;
   }) {
     const isEdit = formMode === "edit" && data.id;
@@ -108,6 +198,9 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
         imageUrl: data.imageUrl || null,
         address: data.address || null,
         contact: data.contact || null,
+        namaPembatik: data.namaPembatik || null,
+        motifUnggulan: data.motifUnggulan || null,
+        statusAktif: data.statusAktif,
       }),
     });
 
@@ -131,7 +224,10 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
           <GeoJsonImport onImportComplete={refreshPois} />
           <div className="flex rounded-md border bg-white">
             <button
-              onClick={() => setView("map")}
+              onClick={() => {
+                setView("map");
+                setSearchOpen(false);
+              }}
               className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium ${
                 view === "map"
                   ? "bg-blue-50 text-blue-700"
@@ -142,7 +238,10 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
               Peta
             </button>
             <button
-              onClick={() => setView("table")}
+              onClick={() => {
+                setView("table");
+                setSidebarOpen(false);
+              }}
               className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium ${
                 view === "table"
                   ? "bg-blue-50 text-blue-700"
@@ -171,15 +270,180 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
       </div>
 
       {view === "map" ? (
-        <div className="h-[calc(100vh-280px)] min-h-[400px] rounded-lg border shadow-sm">
+        <div className="relative h-[calc(100vh-280px)] min-h-[400px] rounded-lg border shadow-sm">
           <AdminMap
-            pois={pois}
+            pois={filteredPois}
             onEdit={handleEdit}
             onDelete={handleDelete}
+            showDesa={showDesa}
+            showRw={showRw}
+            showRt={showRt}
           />
+
+          {/* Search Button */}
+          <button
+            onClick={() => setSearchOpen(!searchOpen)}
+            className="absolute right-3 top-3 z-[1000] rounded-lg bg-white p-2 shadow-lg hover:bg-gray-50"
+          >
+            <Search className="h-5 w-5 text-gray-700" />
+          </button>
+
+          {/* Search Panel */}
+          <div
+            className={cn(
+              "absolute right-14 top-3 z-[1000] w-72 transition-all duration-200",
+              searchOpen ? "opacity-100" : "pointer-events-none opacity-0"
+            )}
+          >
+            <SearchBox 
+              pois={filteredPois} 
+              onSelect={handleSearchSelect} 
+              onResultsChange={() => {}}
+              placeholder="Cari POI..." 
+            />
+          </div>
+
+          {/* Sidebar Toggle */}
+          <button
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            className="absolute left-3 top-3 z-[1000] rounded-lg bg-white p-2 shadow-lg hover:bg-gray-50"
+          >
+            <Filter className="h-5 w-5 text-gray-700" />
+          </button>
+
+          {/* Filter Panel */}
+          <div
+            className={cn(
+              "absolute left-14 top-3 z-[1000] w-64 space-y-3 transition-all duration-200",
+              sidebarOpen ? "opacity-100" : "pointer-events-none opacity-0"
+            )}
+          >
+            <CategoryFilter
+              selectedCategories={selectedCategories}
+              onToggle={handleToggleCategory}
+              onSelectAll={handleSelectAllCategories}
+              onClearAll={handleClearAllCategories}
+              counts={categoryCounts}
+            />
+            <BoundaryFilter
+              showDesa={showDesa}
+              showRw={showRw}
+              showRt={showRt}
+              onToggleDesa={() => setShowDesa(!showDesa)}
+              onToggleRw={() => setShowRw(!showRw)}
+              onToggleRt={() => setShowRt(!showRt)}
+            />
+          </div>
+
+          {/* Info */}
+          <div className="absolute bottom-3 left-3 z-[1000] rounded-lg bg-white px-3 py-2 shadow-lg">
+            <p className="text-xs text-gray-500">
+              {filteredPois.length} dari {pois.length} POI ditampilkan
+            </p>
+          </div>
         </div>
       ) : (
-        <PoiTable pois={pois} onEdit={handleEdit} onDelete={handleDelete} />
+        <div className="space-y-4">
+          <PoiTable pois={paginatedPois} onEdit={handleEdit} onDelete={handleDelete} currentPage={currentPage} itemsPerPage={itemsPerPage} />
+          
+          {/* Pagination */}
+          <div className="flex items-center justify-between border-t pt-4">
+            {/* Left side - Per page + info */}
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-gray-500">Per page</span>
+                <select
+                  value={itemsPerPage}
+                  onChange={(e) => {
+                    setItemsPerPage(Number(e.target.value));
+                    setCurrentPage(1);
+                  }}
+                  className="rounded-md border border-gray-300 bg-white px-2 py-1 text-sm text-gray-700 focus:border-blue-500 focus:outline-none"
+                >
+                  <option value={10}>10</option>
+                  <option value={20}>20</option>
+                  <option value={50}>50</option>
+                </select>
+              </div>
+              <span className="text-sm text-gray-500">
+                Showing {(currentPage - 1) * itemsPerPage + 1} to {Math.min(currentPage * itemsPerPage, pois.length)} of {pois.length} results
+              </span>
+            </div>
+
+            {/* Right side - Page numbers */}
+            {totalPages > 1 && (
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  className="flex h-8 w-8 items-center justify-center rounded-md border bg-white text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+
+                {/* First page */}
+                {currentPage > 3 && (
+                  <>
+                    <button
+                      onClick={() => setCurrentPage(1)}
+                      className="flex h-8 w-8 items-center justify-center rounded-md border bg-white text-sm text-gray-700 hover:bg-gray-50"
+                    >
+                      1
+                    </button>
+                    {currentPage > 4 && (
+                      <span className="px-1 text-sm text-gray-400">...</span>
+                    )}
+                  </>
+                )}
+
+                {/* Page numbers around current */}
+                {Array.from({ length: totalPages }, (_, i) => i + 1)
+                  .filter((page) => {
+                    if (totalPages <= 5) return true;
+                    if (page === 1 || page === totalPages) return false;
+                    return Math.abs(page - currentPage) <= 1;
+                  })
+                  .map((page) => (
+                    <button
+                      key={page}
+                      onClick={() => setCurrentPage(page)}
+                      className={cn(
+                        "flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium transition-colors",
+                        currentPage === page
+                          ? "bg-slate-700 text-white"
+                          : "border bg-white text-gray-700 hover:bg-gray-50"
+                      )}
+                    >
+                      {page}
+                    </button>
+                  ))}
+
+                {/* Last page */}
+                {currentPage < totalPages - 2 && (
+                  <>
+                    {currentPage < totalPages - 3 && (
+                      <span className="px-1 text-sm text-gray-400">...</span>
+                    )}
+                    <button
+                      onClick={() => setCurrentPage(totalPages)}
+                      className="flex h-8 w-8 items-center justify-center rounded-md border bg-white text-sm text-gray-700 hover:bg-gray-50"
+                    >
+                      {totalPages}
+                    </button>
+                  </>
+                )}
+
+                <button
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                  className="flex h-8 w-8 items-center justify-center rounded-md border bg-white text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       <div className="mt-4 flex items-center justify-between text-xs text-gray-500">

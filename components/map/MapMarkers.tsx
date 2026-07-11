@@ -16,18 +16,24 @@ function getCategoryColor(category: string): string {
   return CATEGORY_COLORS[category] || "#6b7280";
 }
 
-function createCategoryIcon(category: string) {
+function createCategoryIcon(category: string, isHighlighted: boolean = false) {
   const color = getCategoryColor(category);
+  const scale = isHighlighted ? 1.3 : 1;
+  const borderWidth = isHighlighted ? 4 : 3;
+  const shadow = isHighlighted 
+    ? '0 0 0 6px rgba(255,255,255,0.5), 0 4px 12px rgba(0,0,0,0.4)' 
+    : '0 2px 6px rgba(0,0,0,0.3)';
+    
   return new L.DivIcon({
     className: "category-marker",
-    html: `<div style="background:${color};width:28px;height:28px;border-radius:50%;border:3px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg">
+    html: `<div style="background:${color};width:${28 * scale}px;height:${28 * scale}px;border-radius:50%;border:${borderWidth}px solid white;box-shadow:${shadow};display:flex;align-items:center;justify-content:center;transition:all 0.3s ease;">
+      <svg width="${14 * scale}" height="${14 * scale}" viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg">
         <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
       </svg>
     </div>`,
-    iconSize: [28, 28],
-    iconAnchor: [14, 28],
-    popupAnchor: [0, -28],
+    iconSize: [28 * scale, 28 * scale],
+    iconAnchor: [14 * scale, 28 * scale],
+    popupAnchor: [0, -28 * scale],
   });
 }
 
@@ -35,20 +41,24 @@ interface POI {
   id: string;
   title: string;
   category: string;
-  description?: string | null;
+  description: string | null;
   latitude: number;
   longitude: number;
-  imageUrl?: string | null;
-  address?: string | null;
-  contact?: string | null;
+  imageUrl: string | null;
+  address: string | null;
+  contact: string | null;
+  namaPembatik: string | null;
+  motifUnggulan: string | null;
+  statusAktif: boolean;
 }
 
 interface MapMarkersProps {
   pois: POI[];
   onNavigate?: (poi: POI) => void;
+  highlightId?: string | null;
 }
 
-export default function MapMarkers({ pois, onNavigate }: MapMarkersProps) {
+export default function MapMarkers({ pois, onNavigate, highlightId }: MapMarkersProps) {
   return (
     <MarkerClusterGroup
       chunkedLoading
@@ -61,7 +71,7 @@ export default function MapMarkers({ pois, onNavigate }: MapMarkersProps) {
         <Marker
           key={poi.id}
           position={[poi.latitude, poi.longitude]}
-          icon={createCategoryIcon(poi.category)}
+          icon={createCategoryIcon(poi.category, poi.id === highlightId)}
         >
           <Popup>
             <div className="min-w-[220px] max-w-[280px]">

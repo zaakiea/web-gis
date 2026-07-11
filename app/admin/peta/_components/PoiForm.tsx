@@ -18,6 +18,9 @@ interface PoiFormData {
   imageUrl: string;
   address: string;
   contact: string;
+  namaPembatik: string;
+  motifUnggulan: string;
+  statusAktif: boolean;
 }
 
 interface PoiFormProps {
@@ -32,6 +35,9 @@ interface PoiFormProps {
     imageUrl: string | null;
     address: string | null;
     contact: string | null;
+    namaPembatik: string | null;
+    motifUnggulan: string | null;
+    statusAktif: boolean;
   };
   onClose: () => void;
   onSave: (data: PoiFormData & { id?: string }) => Promise<void>;
@@ -60,6 +66,9 @@ export default function PoiForm({
     imageUrl: initialData?.imageUrl || "",
     address: initialData?.address || "",
     contact: initialData?.contact || "",
+    namaPembatik: initialData?.namaPembatik || "",
+    motifUnggulan: initialData?.motifUnggulan || "",
+    statusAktif: initialData?.statusAktif ?? true,
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -212,6 +221,48 @@ export default function PoiForm({
               className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
               placeholder="Nomor telepon / WhatsApp"
             />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Nama Pembatik
+            </label>
+            <input
+              name="namaPembatik"
+              value={form.namaPembatik}
+              onChange={handleChange}
+              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              placeholder="Contoh: Ibu Siti Aminah"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Motif Unggulan
+            </label>
+            <input
+              name="motifUnggulan"
+              value={form.motifUnggulan}
+              onChange={handleChange}
+              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              placeholder="Contoh: Parang Klasik, Truntum"
+            />
+          </div>
+
+          <div className="flex items-center gap-2">
+            <input
+              id="statusAktif"
+              name="statusAktif"
+              type="checkbox"
+              checked={form.statusAktif}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, statusAktif: e.target.checked }))
+              }
+              className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+            />
+            <label htmlFor="statusAktif" className="text-sm text-gray-700">
+              Status Aktif (tampil di peta)
+            </label>
           </div>
 
           <div>

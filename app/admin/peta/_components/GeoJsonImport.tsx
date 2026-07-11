@@ -25,6 +25,7 @@ export default function GeoJsonImport({ onImportComplete }: GeoJsonImportProps) 
 
       if (geojson.type !== "FeatureCollection") {
         alert("File harus berformat GeoJSON FeatureCollection");
+        setLoading(false);
         return;
       }
 

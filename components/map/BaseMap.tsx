@@ -35,7 +35,7 @@ export default function BaseMap({
       zoomControl={false}
       className={className}
     >
-      <ZoomControl position="topright" />
+      <ZoomControl position="bottomright" />
       <ScaleControl position="bottomleft" />
       <LayersControl position="topright" collapsed={false}>
         <BaseLayer checked name="OpenStreetMap">

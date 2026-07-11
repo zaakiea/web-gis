@@ -1,9 +1,14 @@
 "use client";
 
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, LayersControl, ZoomControl } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Pencil, Trash2, MapPin } from "lucide-react";
+import dynamic from "next/dynamic";
+
+const BoundaryLayer = dynamic(() => import("@/components/map/BoundaryLayer"), {
+  ssr: false,
+});
 
 // Fix leaflet default icon issue
 delete (L.Icon.Default.prototype as unknown as Record<string, unknown>)._getIconUrl;
@@ -23,12 +28,18 @@ interface Poi {
   imageUrl: string | null;
   address: string | null;
   contact: string | null;
+  namaPembatik: string | null;
+  motifUnggulan: string | null;
+  statusAktif: boolean;
 }
 
 interface AdminMapProps {
   pois: Poi[];
   onEdit: (poi: Poi) => void;
   onDelete: (poi: Poi) => void;
+  showDesa?: boolean;
+  showRw?: boolean;
+  showRt?: boolean;
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -55,7 +66,14 @@ function createCategoryIcon(category: string) {
   });
 }
 
-export default function AdminMap({ pois, onEdit, onDelete }: AdminMapProps) {
+export default function AdminMap({
+  pois,
+  onEdit,
+  onDelete,
+  showDesa = true,
+  showRw = false,
+  showRt = false,
+}: AdminMapProps) {
   const center: [number, number] = [-6.91, 109.73];
 
   return (
@@ -66,13 +84,43 @@ export default function AdminMap({ pois, onEdit, onDelete }: AdminMapProps) {
       maxBoundsViscosity={1.0}
       minZoom={11}
       maxZoom={18}
+      zoomControl={false}
       className="h-full w-full rounded-lg"
       style={{ height: "100%", width: "100%" }}
     >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+      <ZoomControl position="bottomright" />
+      
+      <LayersControl position="topright">
+        <LayersControl.BaseLayer checked name="Peta">
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
+        </LayersControl.BaseLayer>
+        <LayersControl.BaseLayer name="Satelit">
+          <TileLayer
+            attribution='&copy; <a href="https://www.esri.com">Esri</a>'
+            url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+          />
+        </LayersControl.BaseLayer>
+      </LayersControl>
+      
+      <BoundaryLayer
+        layerType="desa"
+        visible={showDesa}
+        minZoom={11}
       />
+      <BoundaryLayer
+        layerType="rw"
+        visible={showRw}
+        minZoom={13}
+      />
+      <BoundaryLayer
+        layerType="rt"
+        visible={showRt}
+        minZoom={15}
+      />
+
       {pois.map((poi) => (
         <Marker
           key={poi.id}
@@ -88,6 +136,16 @@ export default function AdminMap({ pois, onEdit, onDelete }: AdminMapProps) {
               <span className="mb-1 inline-block rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-medium text-blue-700">
                 {poi.category}
               </span>
+              {poi.namaPembatik && (
+                <p className="mt-1 text-xs text-gray-600">
+                  <strong>Pembatik:</strong> {poi.namaPembatik}
+                </p>
+              )}
+              {poi.motifUnggulan && (
+                <p className="text-xs text-gray-600">
+                  <strong>Motif:</strong> {poi.motifUnggulan}
+                </p>
+              )}
               {poi.description && (
                 <p className="mt-1 text-xs text-gray-600 line-clamp-2">{poi.description}</p>
               )}
