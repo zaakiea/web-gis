@@ -200,7 +200,9 @@ export default function PetaClient({ pois }: PetaClientProps) {
             pois={filteredPois} 
             onSelect={handleSearchSelect}
             onResultsChange={handleSearchResultsChange}
-            placeholder="Cari nama pembatik, motif, alamat..."
+            placeholder="Cari judul POI..."
+            selectedCategories={selectedCategories}
+            onCategoryChange={setSelectedCategories}
           />
           
           {searchResults.length > 0 && (

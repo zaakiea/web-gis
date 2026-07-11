@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { Pencil, Trash2, MapPin, Search, X } from "lucide-react";
+import { Pencil, Trash2, MapPin, Search, X, SlidersHorizontal, Check } from "lucide-react";
 
 interface Poi {
   id: string;
@@ -26,6 +26,16 @@ interface PoiTableProps {
   itemsPerPage?: number;
 }
 
+const CATEGORY_OPTIONS = ["UMKM", "Sejarah", "Fasilitas Publik", "Wisata", "Pendidikan"];
+
+const CATEGORY_LABELS: Record<string, string> = {
+  UMKM: "UMKM",
+  Sejarah: "Sejarah",
+  "Fasilitas Publik": "Fasilitas Publik",
+  Wisata: "Wisata",
+  Pendidikan: "Pendidikan",
+};
+
 const CATEGORY_BADGES: Record<string, string> = {
   UMKM: "bg-blue-100 text-blue-700",
   Sejarah: "bg-red-100 text-red-700",
@@ -36,23 +46,35 @@ const CATEGORY_BADGES: Record<string, string> = {
 
 export default function PoiTable({ pois, onEdit, onDelete, currentPage = 1, itemsPerPage = 10 }: PoiTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(CATEGORY_OPTIONS);
+  const [filterOpen, setFilterOpen] = useState(false);
 
+  // Filter by category first, then by title search
   const filteredPois = useMemo(() => {
-    if (!searchQuery.trim()) return pois;
-    const query = searchQuery.toLowerCase();
-    return pois.filter((poi) =>
-      poi.title.toLowerCase().includes(query) ||
-      poi.namaPembatik?.toLowerCase().includes(query) ||
-      poi.motifUnggulan?.toLowerCase().includes(query) ||
-      poi.address?.toLowerCase().includes(query) ||
-      poi.description?.toLowerCase().includes(query) ||
-      poi.category.toLowerCase().includes(query)
-    );
-  }, [pois, searchQuery]);
+    let result = pois.filter((poi) => selectedCategories.includes(poi.category));
+    
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      result = result.filter((poi) =>
+        poi.title.toLowerCase().includes(query)
+      );
+    }
+    
+    return result;
+  }, [pois, searchQuery, selectedCategories]);
 
   const handleClearSearch = () => {
     setSearchQuery("");
   };
+
+  const toggleCategory = (cat: string) => {
+    setSelectedCategories((prev) =>
+      prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]
+    );
+  };
+
+  const selectAllCategories = () => setSelectedCategories(CATEGORY_OPTIONS);
+  const clearAllCategories = () => setSelectedCategories([]);
 
   if (pois.length === 0) {
     return (
@@ -66,7 +88,7 @@ export default function PoiTable({ pois, onEdit, onDelete, currentPage = 1, item
 
   return (
     <div className="space-y-3">
-      {/* Search Bar */}
+      {/* Search Bar + Filter */}
       <div className="flex items-center gap-3">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -74,7 +96,7 @@ export default function PoiTable({ pois, onEdit, onDelete, currentPage = 1, item
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari nama pembatik, motif, alamat, kategori..."
+            placeholder="Cari judul POI..."
             className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-10 pr-10 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           />
           {searchQuery && (
@@ -86,7 +108,69 @@ export default function PoiTable({ pois, onEdit, onDelete, currentPage = 1, item
             </button>
           )}
         </div>
-        {searchQuery && (
+        
+        {/* Filter Button */}
+        <div className="relative">
+          <button
+            onClick={() => setFilterOpen(!filterOpen)}
+            className={`shrink-0 rounded-lg border px-3 py-2 shadow-sm transition-colors ${
+              filterOpen || selectedCategories.length < CATEGORY_OPTIONS.length
+                ? "border-blue-500 bg-blue-50 text-blue-600"
+                : "border-gray-300 bg-white text-gray-500 hover:bg-gray-50"
+            }`}
+            title="Filter Kategori"
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+          </button>
+          
+          {/* Filter Dropdown */}
+          {filterOpen && (
+            <div className="absolute right-0 top-full z-50 mt-1 w-64 rounded-lg border bg-white p-3 shadow-lg">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-sm font-medium text-gray-700">Filter Kategori</span>
+                <div className="flex gap-2">
+                  <button
+                    onClick={selectAllCategories}
+                    className="text-xs text-blue-600 hover:text-blue-800"
+                  >
+                    Semua
+                  </button>
+                  <button
+                    onClick={clearAllCategories}
+                    className="text-xs text-gray-500 hover:text-gray-700"
+                  >
+                    Kosongkan
+                  </button>
+                </div>
+              </div>
+              <div className="space-y-1">
+                {CATEGORY_OPTIONS.map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => toggleCategory(cat)}
+                    className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors ${
+                      selectedCategories.includes(cat)
+                        ? "bg-blue-50 text-blue-700"
+                        : "text-gray-600 hover:bg-gray-50"
+                    }`}
+                  >
+                    <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border text-xs ${
+                      selectedCategories.includes(cat) ? 'border-blue-500 bg-blue-500 text-white' : 'border-gray-300'
+                    }`}>
+                      {selectedCategories.includes(cat) && <Check className="h-3 w-3" />}
+                    </span>
+                    {CATEGORY_LABELS[cat]}
+                  </button>
+                ))}
+              </div>
+              <div className="mt-2 border-t pt-2 text-xs text-gray-500">
+                {selectedCategories.length} dari {CATEGORY_OPTIONS.length} kategori dipilih
+              </div>
+            </div>
+          )}
+        </div>
+
+        {(searchQuery || selectedCategories.length < CATEGORY_OPTIONS.length) && (
           <span className="text-sm text-gray-500">
             {filteredPois.length} hasil
           </span>
@@ -112,7 +196,11 @@ export default function PoiTable({ pois, onEdit, onDelete, currentPage = 1, item
               {filteredPois.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="px-4 py-8 text-center text-sm text-gray-500">
-                    Tidak ada hasil untuk &quot;{searchQuery}&quot;
+                    {searchQuery ? (
+                      <>Tidak ada hasil untuk &quot;{searchQuery}&quot;</>
+                    ) : (
+                      "Tidak ada data dalam kategori yang dipilih"
+                    )}
                   </td>
                 </tr>
               ) : (
