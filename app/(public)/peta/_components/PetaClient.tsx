@@ -240,6 +240,13 @@ export default function PetaClient({ pois }: PetaClientProps) {
           )}
         </div>
 
+        <CategoryFilter
+          selectedCategories={selectedCategories}
+          onToggle={handleToggle}
+          onSelectAll={handleSelectAll}
+          onClearAll={handleClearAll}
+          counts={categoryCounts}
+        />
         <BoundaryFilter
           showDesa={showDesa}
           showRw={showRw}
