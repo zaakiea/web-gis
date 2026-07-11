@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef, useEffect, useMemo } from "react";
-import Fuse from "fuse.js";
 import { Search, X, MapPin } from "lucide-react";
 
 interface SearchResult {
@@ -38,26 +37,19 @@ export default function SearchBox({
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Setup Fuse.js — search by title ONLY
-  const fuse = useMemo(() => {
-    return new Fuse(pois, {
-      keys: [{ name: "title", weight: 1 }],
-      threshold: 0.35,
-      includeScore: true,
-      includeMatches: true,
-    });
-  }, [pois]);
-
-  // Perform search
+  // Simple substring search on title only
   const results = useMemo(() => {
     if (!query.trim()) {
       onResultsChange?.([]);
       return [];
     }
-    const searchResults = fuse.search(query).map((r) => r.item);
+    const q = query.toLowerCase();
+    const searchResults = pois.filter((poi) =>
+      poi.title.toLowerCase().includes(q)
+    );
     onResultsChange?.(searchResults);
     return searchResults;
-  }, [query, fuse, onResultsChange]);
+  }, [query, pois, onResultsChange]);
 
   // Click outside to close
   useEffect(() => {
