@@ -38,14 +38,10 @@ export default function SearchBox({
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Setup Fuse.js — search across title, namaPembatik, motifUnggulan
+  // Setup Fuse.js — search by title ONLY
   const fuse = useMemo(() => {
     return new Fuse(pois, {
-      keys: [
-        { name: "title", weight: 0.5 },
-        { name: "namaPembatik", weight: 0.35 },
-        { name: "motifUnggulan", weight: 0.15 },
-      ],
+      keys: [{ name: "title", weight: 1 }],
       threshold: 0.35,
       includeScore: true,
       includeMatches: true,
@@ -197,7 +193,7 @@ export default function SearchBox({
             Tidak ditemukan &quot;{query}&quot;
           </p>
           <p className="mt-1 text-xs text-gray-400">
-            Coba judul, nama pembatik, atau motif lain
+            Coba judul POI lain
           </p>
         </div>
       )}
