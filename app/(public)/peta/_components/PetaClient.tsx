@@ -74,13 +74,38 @@ export default function PetaClient({ pois }: PetaClientProps) {
   const [showRw, setShowRw] = useState(false);
   const [showRt, setShowRt] = useState(false);
 
+  // Category-filtered POIs for the map
   const filteredPois = useMemo(() => {
     return pois.filter((poi) => selectedCategories.includes(poi.category));
   }, [pois, selectedCategories]);
 
+  // Search works on ALL POIs, not just filtered
+  const handleSearchResultsChange = useCallback((results: POI[]) => {
+    setSearchResults(results);
+    setActiveSearchId(null);
+  }, []);
+
+  const handleSearchSelect = useCallback((poi: POI) => {
+    setActiveSearchId(poi.id);
+    setRoutingDestination([poi.latitude, poi.longitude]);
+    setRouteInfo(null);
+    // Fly to location with zoom
+    setFlyToTarget({ lat: poi.latitude, lng: poi.longitude, zoom: 17 });
+  }, []);
+
+  const handleClearSearch = useCallback(() => {
+    setSearchResults([]);
+    setActiveSearchId(null);
+    setFlyToTarget(null);
+  }, []);
+
+  // When search is active, show search results. Otherwise show category-filtered POIs
   const displayPois = useMemo(() => {
+    if (searchResults.length > 0) {
+      return searchResults.filter((poi) => selectedCategories.includes(poi.category));
+    }
     return filteredPois;
-  }, [filteredPois]);
+  }, [searchResults, filteredPois, selectedCategories]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -122,25 +147,6 @@ export default function PetaClient({ pois }: PetaClientProps) {
   const handleRouteClear = useCallback(() => {
     setRouteInfo(null);
     setRoutingDestination(null);
-  }, []);
-
-  const handleSearchResultsChange = useCallback((results: POI[]) => {
-    setSearchResults(results);
-    setActiveSearchId(null);
-  }, []);
-
-  const handleSearchSelect = useCallback((poi: POI) => {
-    setActiveSearchId(poi.id);
-    setRoutingDestination([poi.latitude, poi.longitude]);
-    setRouteInfo(null);
-    // Fly to location with zoom
-    setFlyToTarget({ lat: poi.latitude, lng: poi.longitude, zoom: 17 });
-  }, []);
-
-  const handleClearSearch = useCallback(() => {
-    setSearchResults([]);
-    setActiveSearchId(null);
-    setFlyToTarget(null);
   }, []);
 
   const handleFlyToComplete = useCallback(() => {
@@ -197,16 +203,17 @@ export default function PetaClient({ pois }: PetaClientProps) {
       >
         <div className="rounded-lg border bg-white p-4 shadow-lg">
           <SearchBox 
-            pois={filteredPois} 
+            pois={pois} 
             onSelect={handleSearchSelect}
             onResultsChange={handleSearchResultsChange}
-            placeholder="Cari judul POI..."
+            placeholder="Cari POI..."
           />
           
+          {/* Search Results List */}
           {searchResults.length > 0 && (
             <div className="mt-3">
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-xs font-medium text-gray-600">
+                <span className="text-sm font-medium text-gray-700">
                   {searchResults.length} hasil ditemukan
                 </span>
                 <button
@@ -217,21 +224,23 @@ export default function PetaClient({ pois }: PetaClientProps) {
                   Tampilkan semua
                 </button>
               </div>
-              <div className="max-h-48 overflow-y-auto space-y-1">
+              <div className="max-h-60 overflow-y-auto rounded-md border border-gray-200 bg-gray-50">
                 {searchResults.map((poi) => (
                   <button
                     key={poi.id}
                     onClick={() => handleSearchSelect(poi)}
                     className={cn(
-                      "w-full rounded-md px-3 py-2 text-left text-sm transition-colors",
+                      "w-full border-b border-gray-200 px-4 py-3 text-left text-sm transition-colors last:border-b-0",
                       activeSearchId === poi.id
-                        ? "bg-blue-50 border border-blue-200"
-                        : "hover:bg-gray-50"
+                        ? "bg-blue-50"
+                        : "hover:bg-white"
                     )}
                   >
                     <div className="font-medium text-gray-900">{poi.title}</div>
                     <div className="text-xs text-gray-500">
-                      {poi.namaPembatik} · {poi.motifUnggulan || poi.category}
+                      {poi.namaPembatik && poi.motifUnggulan
+                        ? `${poi.namaPembatik} · ${poi.motifUnggulan}`
+                        : poi.namaPembatik || poi.motifUnggulan || poi.category}
                     </div>
                   </button>
                 ))}
