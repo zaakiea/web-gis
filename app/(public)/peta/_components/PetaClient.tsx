@@ -201,8 +201,6 @@ export default function PetaClient({ pois }: PetaClientProps) {
             onSelect={handleSearchSelect}
             onResultsChange={handleSearchResultsChange}
             placeholder="Cari judul POI..."
-            selectedCategories={selectedCategories}
-            onCategoryChange={setSelectedCategories}
           />
           
           {searchResults.length > 0 && (
@@ -242,13 +240,6 @@ export default function PetaClient({ pois }: PetaClientProps) {
           )}
         </div>
 
-        <CategoryFilter
-          selectedCategories={selectedCategories}
-          onToggle={handleToggle}
-          onSelectAll={handleSelectAll}
-          onClearAll={handleClearAll}
-          counts={categoryCounts}
-        />
         <BoundaryFilter
           showDesa={showDesa}
           showRw={showRw}
