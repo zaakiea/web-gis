@@ -209,19 +209,21 @@ export default function SearchBox({
           )}
         </div>
 
-        {/* Filter Button */}
-        <button
-          data-filter-btn
-          onClick={() => setFilterOpen(!filterOpen)}
-          className={`shrink-0 rounded-lg border px-3 py-2.5 shadow-sm transition-colors ${
-            filterOpen || activeCategories.length < CATEGORY_OPTIONS.length
-              ? "border-blue-500 bg-blue-50 text-blue-600"
-              : "border-gray-300 bg-white text-gray-500 hover:bg-gray-50"
-          }`}
-          title="Filter Kategori"
-        >
-          <SlidersHorizontal className="h-4 w-4" />
-        </button>
+        {/* Filter Button — only on admin side */}
+        {onCategoryChange && (
+          <button
+            data-filter-btn
+            onClick={() => setFilterOpen(!filterOpen)}
+            className={`shrink-0 rounded-lg border px-3 py-2.5 shadow-sm transition-colors ${
+              filterOpen || activeCategories.length < CATEGORY_OPTIONS.length
+                ? "border-blue-500 bg-blue-50 text-blue-600"
+                : "border-gray-300 bg-white text-gray-500 hover:bg-gray-50"
+            }`}
+            title="Filter Kategori"
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+          </button>
+        )}
       </div>
 
       {/* Category Filter Dropdown */}
