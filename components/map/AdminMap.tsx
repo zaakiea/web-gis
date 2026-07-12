@@ -6,6 +6,7 @@ import "leaflet/dist/leaflet.css";
 import { Pencil, Trash2, MapPin } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect } from "react";
+import { createCategoryIcon } from "./MarkerIcon";
 
 const BoundaryLayer = dynamic(() => import("@/components/map/BoundaryLayer"), {
   ssr: false,
@@ -50,35 +51,6 @@ interface AdminMapProps {
   highlightId?: string | null;
   flyToTarget?: FlyToTarget | null;
   openPopupId?: string | null;
-}
-
-const CATEGORY_COLORS: Record<string, string> = {
-  UMKM: "#2563eb",
-  Sejarah: "#dc2626",
-  "Fasilitas Publik": "#16a34a",
-  Wisata: "#9333ea",
-  Pendidikan: "#ea580c",
-};
-
-function createCategoryIcon(category: string, isHighlighted: boolean = false) {
-  const color = CATEGORY_COLORS[category] || "#6b7280";
-  const scale = isHighlighted ? 1.3 : 1;
-  const borderWidth = isHighlighted ? 4 : 3;
-  const shadow = isHighlighted
-    ? '0 0 0 6px rgba(255,255,255,0.5), 0 4px 12px rgba(0,0,0,0.4)'
-    : '0 2px 6px rgba(0,0,0,0.3)';
-  return L.divIcon({
-    html: `<div style="background:${color};width:${28 * scale}px;height:${28 * scale}px;border-radius:50%;border:${borderWidth}px solid white;box-shadow:${shadow};display:flex;align-items:center;justify-content:center;transition:all 0.3s ease;">
-      <svg xmlns="http://www.w3.org/2000/svg" width="${14 * scale}" height="${14 * scale}" viewBox="0 0 24 24" fill="white" stroke="white" stroke-width="2">
-        <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
-        <circle cx="12" cy="10" r="3" fill="${color}"/>
-      </svg>
-    </div>`,
-    className: "",
-    iconSize: [28 * scale, 28 * scale],
-    iconAnchor: [14 * scale, 28 * scale],
-    popupAnchor: [0, -28 * scale],
-  });
 }
 
 function MapFlyTo({ target }: { target: FlyToTarget | null }) {

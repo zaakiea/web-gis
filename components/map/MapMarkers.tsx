@@ -4,39 +4,7 @@ import { Marker, Popup, useMap } from "react-leaflet";
 import MarkerClusterGroup from "react-leaflet-cluster";
 import L from "leaflet";
 import { useEffect } from "react";
-
-const CATEGORY_COLORS: Record<string, string> = {
-  UMKM: "#2563eb",
-  Sejarah: "#dc2626",
-  "Fasilitas Publik": "#16a34a",
-  Wisata: "#9333ea",
-  Pendidikan: "#ea580c",
-};
-
-function getCategoryColor(category: string): string {
-  return CATEGORY_COLORS[category] || "#6b7280";
-}
-
-function createCategoryIcon(category: string, isHighlighted: boolean = false) {
-  const color = getCategoryColor(category);
-  const scale = isHighlighted ? 1.3 : 1;
-  const borderWidth = isHighlighted ? 4 : 3;
-  const shadow = isHighlighted 
-    ? '0 0 0 6px rgba(255,255,255,0.5), 0 4px 12px rgba(0,0,0,0.4)' 
-    : '0 2px 6px rgba(0,0,0,0.3)';
-    
-  return new L.DivIcon({
-    className: "category-marker",
-    html: `<div style="background:${color};width:${28 * scale}px;height:${28 * scale}px;border-radius:50%;border:${borderWidth}px solid white;box-shadow:${shadow};display:flex;align-items:center;justify-content:center;transition:all 0.3s ease;">
-      <svg width="${14 * scale}" height="${14 * scale}" viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
-      </svg>
-    </div>`,
-    iconSize: [28 * scale, 28 * scale],
-    iconAnchor: [14 * scale, 28 * scale],
-    popupAnchor: [0, -28 * scale],
-  });
-}
+import { createCategoryIcon, getCategoryColor } from "./MarkerIcon";
 
 interface POI {
   id: string;
