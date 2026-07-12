@@ -5,7 +5,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Pencil, Trash2, MapPin } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 const BoundaryLayer = dynamic(() => import("@/components/map/BoundaryLayer"), {
   ssr: false,
@@ -49,6 +49,7 @@ interface AdminMapProps {
   showRt?: boolean;
   highlightId?: string | null;
   flyToTarget?: FlyToTarget | null;
+  openPopupId?: string | null;
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -90,6 +91,23 @@ function MapFlyTo({ target }: { target: FlyToTarget | null }) {
   return null;
 }
 
+function OpenPopupEffect({ poiId }: { poiId: string | null }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!poiId) return;
+    // Slight delay to ensure marker is rendered after flyTo starts
+    const timer = setTimeout(() => {
+      map.eachLayer((layer: any) => {
+        if (layer.poiId === poiId && layer.openPopup) {
+          layer.openPopup();
+        }
+      });
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [poiId, map]);
+  return null;
+}
+
 export default function AdminMap({
   pois,
   onEdit,
@@ -99,6 +117,7 @@ export default function AdminMap({
   showRt = false,
   highlightId,
   flyToTarget,
+  openPopupId,
 }: AdminMapProps) {
   const center: [number, number] = [-6.91, 109.73];
 
@@ -148,12 +167,18 @@ export default function AdminMap({
       />
 
       <MapFlyTo target={flyToTarget || null} />
+      <OpenPopupEffect poiId={openPopupId || null} />
 
       {pois.map((poi) => (
         <Marker
           key={poi.id}
           position={[poi.latitude, poi.longitude]}
           icon={createCategoryIcon(poi.category, poi.id === highlightId)}
+          eventHandlers={{
+            add: (e) => {
+              (e.target as any).poiId = poi.id;
+            }
+          }}
         >
           <Popup>
             <div className="min-w-[220px] p-1">

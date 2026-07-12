@@ -154,22 +154,26 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
   }, []);
 
   const [flyToTarget, setFlyToTarget] = useState<{ lat: number; lng: number; zoom: number } | null>(null);
+  const [openPopupId, setOpenPopupId] = useState<string | null>(null);
 
   const handleSearchSelect = useCallback((poi: SearchResult) => {
-    // Fly to location on map (sama seperti peta user)
+    // Fly to location on map + auto-open popup (sama seperti peta user)
     setFlyToTarget({ lat: poi.latitude, lng: poi.longitude, zoom: 17 });
     setActiveSearchId(poi.id);
+    setOpenPopupId(poi.id);
   }, []);
 
   const handleSearchResultsChange = useCallback((results: Poi[]) => {
     setSearchResults(results);
     setActiveSearchId(null);
+    setOpenPopupId(null);
   }, []);
 
   const handleClearSearch = useCallback(() => {
     setSearchResults([]);
     setActiveSearchId(null);
     setFlyToTarget(null);
+    setOpenPopupId(null);
   }, []);
 
   function handleAdd() {
@@ -329,6 +333,7 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
             showRt={showRt}
             highlightId={activeSearchId}
             flyToTarget={flyToTarget}
+            openPopupId={openPopupId}
           />
 
           {/* Search Button */}
