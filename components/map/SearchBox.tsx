@@ -37,19 +37,17 @@ export default function SearchBox({
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Simple substring search on title only
+  // Simple substring search on title only — compute results in render
   const results = useMemo(() => {
-    if (!query.trim()) {
-      onResultsChange?.([]);
-      return [];
-    }
+    if (!query.trim()) return [];
     const q = query.toLowerCase();
-    const searchResults = pois.filter((poi) =>
-      poi.title.toLowerCase().includes(q)
-    );
-    onResultsChange?.(searchResults);
-    return searchResults;
-  }, [query, pois, onResultsChange]);
+    return pois.filter((poi) => poi.title.toLowerCase().includes(q));
+  }, [query, pois]);
+
+  // Report results to parent AFTER render (safe side-effect)
+  useEffect(() => {
+    onResultsChange?.(results);
+  }, [results, onResultsChange]);
 
   // Click outside to close
   useEffect(() => {
