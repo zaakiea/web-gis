@@ -2,6 +2,7 @@
 
 import { Upload, Loader2, FileText } from "lucide-react";
 import { useState, useRef } from "react";
+import { toast } from "sonner";
 
 interface GeoJsonImportProps {
   onImportComplete?: () => void;
@@ -24,7 +25,7 @@ export default function GeoJsonImport({ onImportComplete }: GeoJsonImportProps) 
       const geojson = JSON.parse(text);
 
       if (geojson.type !== "FeatureCollection") {
-        alert("File harus berformat GeoJSON FeatureCollection");
+        toast.error("File harus berformat GeoJSON FeatureCollection");
         setLoading(false);
         return;
       }
@@ -58,13 +59,13 @@ export default function GeoJsonImport({ onImportComplete }: GeoJsonImportProps) 
         imported++;
       }
 
-      alert(`Berhasil mengimpor ${imported} POI`);
+      toast.success(`Berhasil mengimpor ${imported} POI`);
       onImportComplete?.();
       setFileName(null);
       if (fileRef.current) fileRef.current.value = "";
     } catch (error) {
       console.error("Import error:", error);
-      alert("Gagal mengimpor GeoJSON. Pastikan format file benar.");
+      toast.error("Gagal mengimpor GeoJSON. Pastikan format file benar.");
     } finally {
       setLoading(false);
     }

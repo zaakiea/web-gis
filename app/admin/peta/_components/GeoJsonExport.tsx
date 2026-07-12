@@ -2,6 +2,7 @@
 
 import { Download, Loader2 } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 
 export default function GeoJsonExport() {
   const [loading, setLoading] = useState(false);
@@ -22,9 +23,10 @@ export default function GeoJsonExport() {
       a.download = `sibatik-poi-${new Date().toISOString().split("T")[0]}.geojson`;
       a.click();
       URL.revokeObjectURL(url);
+      toast.success("GeoJSON berhasil diunduh");
     } catch (error) {
       console.error("Export error:", error);
-      alert("Gagal mengunduh GeoJSON");
+      toast.error("Gagal mengunduh GeoJSON");
     } finally {
       setLoading(false);
     }

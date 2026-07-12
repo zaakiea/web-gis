@@ -4,6 +4,7 @@ import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -31,7 +32,9 @@ export default function LoginForm() {
 
     if (result?.error) {
       setError("Username atau password salah");
+      toast.error("Username atau password salah");
     } else {
+      toast.success("Berhasil masuk");
       router.push(callbackUrl);
       router.refresh();
     }

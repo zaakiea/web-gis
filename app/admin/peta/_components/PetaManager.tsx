@@ -4,6 +4,7 @@ import { useState, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import { Plus, Loader2, RefreshCw, MapPin, Filter, Search, ChevronLeft, ChevronRight } from "lucide-react";
+import { toast } from "sonner";
 import PoiForm from "./PoiForm";
 import PoiTable from "./PoiTable";
 import GeoJsonExport from "./GeoJsonExport";
@@ -11,6 +12,7 @@ import GeoJsonImport from "./GeoJsonImport";
 import CategoryFilter from "@/components/map/CategoryFilter";
 import BoundaryFilter from "@/components/map/BoundaryFilter";
 import SearchBox from "@/components/map/SearchBox";
+import ConfirmModal from "@/components/ui/ConfirmModal";
 import { cn } from "@/lib/cn";
 
 const AdminMap = dynamic(() => import("@/components/map/AdminMap"), {
@@ -70,6 +72,12 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
 
+  // Confirmation modal state
+  const [confirmModal, setConfirmModal] = useState<{
+    open: boolean;
+    poi: Poi | null;
+  }>({ open: false, poi: null });
+
   // Filter states
   const [selectedCategories, setSelectedCategories] = useState<string[]>([
     "UMKM",
@@ -110,9 +118,14 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
     try {
       const res = await fetch("/api/poi");
       const json = await res.json();
-      if (json.success) setPois(json.data);
+      if (json.success) {
+        setPois(json.data);
+        toast.success("Data berhasil diperbarui");
+      } else {
+        toast.error("Gagal memperbarui data");
+      }
     } catch {
-      // silent
+      toast.error("Terjadi kesalahan saat memperbarui data");
     } finally {
       setRefreshing(false);
     }
@@ -156,16 +169,29 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
   }
 
   function handleDelete(poi: Poi) {
-    if (!confirm(`Hapus POI "${poi.title}"?`)) return;
+    setConfirmModal({ open: true, poi });
+  }
+
+  function executeDelete() {
+    const poi = confirmModal.poi;
+    if (!poi) return;
 
     fetch(`/api/poi/${poi.id}`, { method: "DELETE" })
       .then((res) => res.json())
       .then((json) => {
         if (json.success) {
           setPois((prev) => prev.filter((p) => p.id !== poi.id));
+          toast.success(`POI "${poi.title}" berhasil dihapus`);
+        } else {
+          toast.error(json.error || "Gagal menghapus POI");
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        toast.error("Terjadi kesalahan saat menghapus POI");
+      })
+      .finally(() => {
+        setConfirmModal({ open: false, poi: null });
+      });
   }
 
   async function handleSave(data: {
@@ -186,28 +212,35 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
     const url = isEdit ? `/api/poi/${data.id}` : "/api/poi";
     const method = isEdit ? "PUT" : "POST";
 
-    const res = await fetch(url, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title: data.title,
-        category: data.category,
-        description: data.description || null,
-        latitude: parseFloat(data.latitude),
-        longitude: parseFloat(data.longitude),
-        imageUrl: data.imageUrl || null,
-        address: data.address || null,
-        contact: data.contact || null,
-        namaPembatik: data.namaPembatik || null,
-        motifUnggulan: data.motifUnggulan || null,
-        statusAktif: data.statusAktif,
-      }),
-    });
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: data.title,
+          category: data.category,
+          description: data.description || null,
+          latitude: parseFloat(data.latitude),
+          longitude: parseFloat(data.longitude),
+          imageUrl: data.imageUrl || null,
+          address: data.address || null,
+          contact: data.contact || null,
+          namaPembatik: data.namaPembatik || null,
+          motifUnggulan: data.motifUnggulan || null,
+          statusAktif: data.statusAktif,
+        }),
+      });
 
-    const json = await res.json();
-    if (!json.success) throw new Error(json.error);
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error);
 
-    await refreshPois();
+      await refreshPois();
+      toast.success(isEdit ? `POI "${data.title}" berhasil diperbarui` : `POI "${data.title}" berhasil ditambahkan`);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Gagal menyimpan POI";
+      toast.error(message);
+      throw err;
+    }
   }
 
   return (
@@ -461,6 +494,17 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
           />,
           document.body
         )}
+
+      <ConfirmModal
+        isOpen={confirmModal.open}
+        title="Konfirmasi Hapus"
+        message={confirmModal.poi ? `Apakah Anda yakin ingin menghapus POI "${confirmModal.poi.title}"? Tindakan ini tidak dapat dibatalkan.` : ""}
+        confirmLabel="Hapus"
+        cancelLabel="Batal"
+        variant="danger"
+        onConfirm={executeDelete}
+        onCancel={() => setConfirmModal({ open: false, poi: null })}
+      />
     </div>
   );
 }
