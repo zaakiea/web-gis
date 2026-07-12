@@ -283,7 +283,7 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
           {/* Search Button */}
           <button
             onClick={() => setSearchOpen(!searchOpen)}
-            className="absolute right-3 top-3 z-[1000] rounded-lg bg-white p-2 shadow-lg hover:bg-gray-50"
+            className="absolute right-3 top-16 z-[1000] rounded-lg bg-white p-2 shadow-lg hover:bg-gray-50"
           >
             <Search className="h-5 w-5 text-gray-700" />
           </button>
@@ -291,7 +291,7 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
           {/* Search Panel */}
           <div
             className={cn(
-              "absolute right-14 top-3 z-[1000] w-72 transition-all duration-200",
+              "absolute right-3 top-28 z-[1000] w-72 transition-all duration-200",
               searchOpen ? "opacity-100" : "pointer-events-none opacity-0"
             )}
           >
@@ -306,7 +306,7 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
           {/* Sidebar Toggle */}
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="absolute left-3 top-3 z-[1000] rounded-lg bg-white p-2 shadow-lg hover:bg-gray-50"
+            className="absolute left-3 top-16 z-[1000] rounded-lg bg-white p-2 shadow-lg hover:bg-gray-50"
           >
             <Filter className="h-5 w-5 text-gray-700" />
           </button>
@@ -314,7 +314,7 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
           {/* Filter Panel */}
           <div
             className={cn(
-              "absolute left-14 top-3 z-[1000] w-64 space-y-3 transition-all duration-200",
+              "absolute left-14 top-16 z-[1000] w-64 space-y-3 transition-all duration-200",
               sidebarOpen ? "opacity-100" : "pointer-events-none opacity-0"
             )}
           >
