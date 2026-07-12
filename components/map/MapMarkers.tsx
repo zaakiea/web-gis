@@ -1,8 +1,9 @@
 "use client";
 
-import { Marker, Popup } from "react-leaflet";
+import { Marker, Popup, useMap } from "react-leaflet";
 import MarkerClusterGroup from "react-leaflet-cluster";
 import L from "leaflet";
+import { useEffect } from "react";
 
 const CATEGORY_COLORS: Record<string, string> = {
   UMKM: "#2563eb",
@@ -52,13 +53,30 @@ interface POI {
   statusAktif: boolean;
 }
 
+function OpenPopupEffect({ poiId }: { poiId: string | null }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!poiId) return;
+    const timer = setTimeout(() => {
+      map.eachLayer((layer: L.Layer & { poiId?: string; openPopup?: () => void }) => {
+        if (layer.poiId === poiId && layer.openPopup) {
+          layer.openPopup();
+        }
+      });
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [poiId, map]);
+  return null;
+}
+
 interface MapMarkersProps {
   pois: POI[];
   onNavigate?: (poi: POI) => void;
   highlightId?: string | null;
+  openPopupId?: string | null;
 }
 
-export default function MapMarkers({ pois, onNavigate, highlightId }: MapMarkersProps) {
+export default function MapMarkers({ pois, onNavigate, highlightId, openPopupId }: MapMarkersProps) {
   return (
     <MarkerClusterGroup
       chunkedLoading
@@ -67,11 +85,17 @@ export default function MapMarkers({ pois, onNavigate, highlightId }: MapMarkers
       showCoverageOnHover={false}
       zoomToBoundsOnClick={true}
     >
+      <OpenPopupEffect poiId={openPopupId || null} />
       {pois.map((poi) => (
         <Marker
           key={poi.id}
           position={[poi.latitude, poi.longitude]}
           icon={createCategoryIcon(poi.category, poi.id === highlightId)}
+          eventHandlers={{
+            add: (e) => {
+              (e.target as L.Marker & { poiId?: string }).poiId = poi.id;
+            }
+          }}
         >
           <Popup>
             <div className="min-w-[220px] max-w-[280px]">

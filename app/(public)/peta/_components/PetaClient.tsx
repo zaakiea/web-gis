@@ -69,6 +69,7 @@ export default function PetaClient({ pois }: PetaClientProps) {
   const [searchResults, setSearchResults] = useState<POI[]>([]);
   const [activeSearchId, setActiveSearchId] = useState<string | null>(null);
   const [flyToTarget, setFlyToTarget] = useState<{ lat: number; lng: number; zoom: number } | null>(null);
+  const [openPopupId, setOpenPopupId] = useState<string | null>(null);
 
   const [showDesa, setShowDesa] = useState(true);
   const [showRw, setShowRw] = useState(false);
@@ -83,10 +84,12 @@ export default function PetaClient({ pois }: PetaClientProps) {
   const handleSearchResultsChange = useCallback((results: POI[]) => {
     setSearchResults(results);
     setActiveSearchId(null);
+    setOpenPopupId(null);
   }, []);
 
   const handleSearchSelect = useCallback((poi: POI) => {
     setActiveSearchId(poi.id);
+    setOpenPopupId(poi.id);
     setRoutingDestination([poi.latitude, poi.longitude]);
     setRouteInfo(null);
     // Fly to location with zoom
@@ -97,6 +100,7 @@ export default function PetaClient({ pois }: PetaClientProps) {
     setSearchResults([]);
     setActiveSearchId(null);
     setFlyToTarget(null);
+    setOpenPopupId(null);
   }, []);
 
   // When search is active, show search results. Otherwise show category-filtered POIs
@@ -175,6 +179,7 @@ export default function PetaClient({ pois }: PetaClientProps) {
           pois={displayPois} 
           onNavigate={handleNavigate} 
           highlightId={activeSearchId}
+          openPopupId={openPopupId}
         />
         <LocationMarker onLocationFound={handleLocationFound} />
         <RoutingMachine
