@@ -37,16 +37,16 @@ export default function BaseMap({
     >
       <ZoomControl position="bottomright" />
       <ScaleControl position="bottomleft" />
-      <LayersControl position="topright" collapsed={false}>
-        <BaseLayer checked name="OpenStreetMap">
+      <LayersControl position="topright">
+        <BaseLayer checked name="Peta">
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
         </BaseLayer>
-        <BaseLayer name="Satellite (Esri)">
+        <BaseLayer name="Satelit">
           <TileLayer
-            attribution='&copy; Esri, Maxar, Earthstar Geographics'
+            attribution='&copy; <a href="https://www.esri.com">Esri</a>'
             url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
           />
         </BaseLayer>
