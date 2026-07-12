@@ -1,10 +1,11 @@
 "use client";
 
-import { MapContainer, TileLayer, Marker, Popup, LayersControl, ZoomControl } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, LayersControl, ZoomControl, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Pencil, Trash2, MapPin } from "lucide-react";
 import dynamic from "next/dynamic";
+import { useEffect } from "react";
 
 const BoundaryLayer = dynamic(() => import("@/components/map/BoundaryLayer"), {
   ssr: false,
@@ -33,6 +34,12 @@ interface Poi {
   statusAktif: boolean;
 }
 
+interface FlyToTarget {
+  lat: number;
+  lng: number;
+  zoom: number;
+}
+
 interface AdminMapProps {
   pois: Poi[];
   onEdit: (poi: Poi) => void;
@@ -40,6 +47,8 @@ interface AdminMapProps {
   showDesa?: boolean;
   showRw?: boolean;
   showRt?: boolean;
+  highlightId?: string | null;
+  flyToTarget?: FlyToTarget | null;
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -50,20 +59,35 @@ const CATEGORY_COLORS: Record<string, string> = {
   Pendidikan: "#ea580c",
 };
 
-function createCategoryIcon(category: string) {
+function createCategoryIcon(category: string, isHighlighted: boolean = false) {
   const color = CATEGORY_COLORS[category] || "#6b7280";
+  const scale = isHighlighted ? 1.3 : 1;
+  const borderWidth = isHighlighted ? 4 : 3;
+  const shadow = isHighlighted
+    ? '0 0 0 6px rgba(255,255,255,0.5), 0 4px 12px rgba(0,0,0,0.4)'
+    : '0 2px 6px rgba(0,0,0,0.3)';
   return L.divIcon({
-    html: `<div style="background:${color};width:28px;height:28px;border-radius:50%;border:3px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;">
-      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="white" stroke="white" stroke-width="2">
+    html: `<div style="background:${color};width:${28 * scale}px;height:${28 * scale}px;border-radius:50%;border:${borderWidth}px solid white;box-shadow:${shadow};display:flex;align-items:center;justify-content:center;transition:all 0.3s ease;">
+      <svg xmlns="http://www.w3.org/2000/svg" width="${14 * scale}" height="${14 * scale}" viewBox="0 0 24 24" fill="white" stroke="white" stroke-width="2">
         <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
         <circle cx="12" cy="10" r="3" fill="${color}"/>
       </svg>
     </div>`,
     className: "",
-    iconSize: [28, 28],
-    iconAnchor: [14, 28],
-    popupAnchor: [0, -28],
+    iconSize: [28 * scale, 28 * scale],
+    iconAnchor: [14 * scale, 28 * scale],
+    popupAnchor: [0, -28 * scale],
   });
+}
+
+function MapFlyTo({ target }: { target: FlyToTarget | null }) {
+  const map = useMap();
+  useEffect(() => {
+    if (target) {
+      map.flyTo([target.lat, target.lng], target.zoom, { duration: 1.5 });
+    }
+  }, [target, map]);
+  return null;
 }
 
 export default function AdminMap({
@@ -73,6 +97,8 @@ export default function AdminMap({
   showDesa = true,
   showRw = false,
   showRt = false,
+  highlightId,
+  flyToTarget,
 }: AdminMapProps) {
   const center: [number, number] = [-6.91, 109.73];
 
@@ -121,11 +147,13 @@ export default function AdminMap({
         minZoom={15}
       />
 
+      <MapFlyTo target={flyToTarget || null} />
+
       {pois.map((poi) => (
         <Marker
           key={poi.id}
           position={[poi.latitude, poi.longitude]}
-          icon={createCategoryIcon(poi.category)}
+          icon={createCategoryIcon(poi.category, poi.id === highlightId)}
         >
           <Popup>
             <div className="min-w-[220px] p-1">

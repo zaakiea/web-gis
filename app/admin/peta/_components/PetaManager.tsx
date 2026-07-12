@@ -28,6 +28,10 @@ const BoundaryLayer = dynamic(() => import("@/components/map/BoundaryLayer"), {
   ssr: false,
 });
 
+const MapFlyTo = dynamic(() => import("@/components/map/MapFlyTo"), {
+  ssr: false,
+});
+
 interface SearchResult {
   id: string;
   title: string;
@@ -149,15 +153,13 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
     setSelectedCategories([]);
   }, []);
 
+  const [flyToTarget, setFlyToTarget] = useState<{ lat: number; lng: number; zoom: number } | null>(null);
+
   const handleSearchSelect = useCallback((poi: SearchResult) => {
-    const fullPoi = pois.find((p) => p.id === poi.id);
-    if (fullPoi) {
-      setActiveSearchId(poi.id);
-      setSelectedPoi(fullPoi);
-      setFormMode("edit");
-      setFormOpen(true);
-    }
-  }, [pois]);
+    // Fly to location on map (sama seperti peta user)
+    setFlyToTarget({ lat: poi.latitude, lng: poi.longitude, zoom: 17 });
+    setActiveSearchId(poi.id);
+  }, []);
 
   const handleSearchResultsChange = useCallback((results: Poi[]) => {
     setSearchResults(results);
@@ -167,6 +169,7 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
   const handleClearSearch = useCallback(() => {
     setSearchResults([]);
     setActiveSearchId(null);
+    setFlyToTarget(null);
   }, []);
 
   function handleAdd() {
@@ -324,6 +327,8 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
             showDesa={showDesa}
             showRw={showRw}
             showRt={showRt}
+            highlightId={activeSearchId}
+            flyToTarget={flyToTarget}
           />
 
           {/* Search Button */}
