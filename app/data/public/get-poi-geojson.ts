@@ -24,6 +24,7 @@ export interface GeoJSONFeatureCollection {
 
 export async function getPOIsAsGeoJSON(): Promise<GeoJSONFeatureCollection> {
   const pois = await db.pointOfInterest.findMany({
+    where: { statusAktif: true },
     orderBy: { title: "asc" },
     select: {
       id: true,

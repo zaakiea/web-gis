@@ -5,7 +5,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Pencil, Trash2, MapPin } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 
 const BoundaryLayer = dynamic(() => import("@/components/map/BoundaryLayer"), {
   ssr: false,
@@ -95,9 +95,8 @@ function OpenPopupEffect({ poiId }: { poiId: string | null }) {
   const map = useMap();
   useEffect(() => {
     if (!poiId) return;
-    // Slight delay to ensure marker is rendered after flyTo starts
     const timer = setTimeout(() => {
-      map.eachLayer((layer: any) => {
+      map.eachLayer((layer: L.Layer & { poiId?: string; openPopup?: () => void }) => {
         if (layer.poiId === poiId && layer.openPopup) {
           layer.openPopup();
         }
@@ -176,7 +175,7 @@ export default function AdminMap({
           icon={createCategoryIcon(poi.category, poi.id === highlightId)}
           eventHandlers={{
             add: (e) => {
-              (e.target as any).poiId = poi.id;
+              (e.target as L.Marker & { poiId?: string }).poiId = poi.id;
             }
           }}
         >
