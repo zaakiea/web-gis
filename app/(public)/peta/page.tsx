@@ -7,7 +7,7 @@ export default async function PetaPage() {
   const pois = await getPois();
 
   return (
-    <div>
+    <div className="h-[calc(100vh-4rem)]">
       <PetaClient pois={pois} />
     </div>
   );

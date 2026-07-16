@@ -39,12 +39,11 @@ function OpenPopupEffect({ poiId }: { poiId: string | null }) {
 
 interface MapMarkersProps {
   pois: POI[];
-  onNavigate?: (poi: POI) => void;
   highlightId?: string | null;
   openPopupId?: string | null;
 }
 
-export default function MapMarkers({ pois, onNavigate, highlightId, openPopupId }: MapMarkersProps) {
+export default function MapMarkers({ pois, highlightId, openPopupId }: MapMarkersProps) {
   return (
     <MarkerClusterGroup
       chunkedLoading
@@ -62,7 +61,7 @@ export default function MapMarkers({ pois, onNavigate, highlightId, openPopupId 
           eventHandlers={{
             add: (e) => {
               (e.target as L.Marker & { poiId?: string }).poiId = poi.id;
-            }
+            },
           }}
         >
           <Popup>
@@ -89,24 +88,6 @@ export default function MapMarkers({ pois, onNavigate, highlightId, openPopupId 
               {poi.address && (
                 <p className="mt-1 text-xs text-gray-500">{poi.address}</p>
               )}
-              <div className="mt-2 flex gap-2">
-                <a
-                  href={`https://www.google.com/maps/dir/?api=1&destination=${poi.latitude},${poi.longitude}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="rounded bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-700"
-                >
-                  Navigate Here
-                </a>
-                {onNavigate && (
-                  <button
-                    onClick={() => onNavigate(poi)}
-                    className="rounded border border-blue-600 px-3 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50"
-                  >
-                    Rute
-                  </button>
-                )}
-              </div>
             </div>
           </Popup>
         </Marker>

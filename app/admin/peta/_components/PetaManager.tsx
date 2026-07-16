@@ -3,7 +3,7 @@
 import { useState, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
-import { Plus, Loader2, RefreshCw, MapPin, Filter, Search, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { Plus, Loader2, MapPin, Filter, Search, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { toast } from "sonner";
 import PoiForm from "./PoiForm";
 import PoiTable from "./PoiTable";
@@ -71,7 +71,6 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
   const [formOpen, setFormOpen] = useState(false);
   const [formMode, setFormMode] = useState<"add" | "edit">("add");
   const [selectedPoi, setSelectedPoi] = useState<Poi | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
   const [view, setView] = useState<"map" | "table">("map");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -119,21 +118,15 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
     return pois.slice(start, start + itemsPerPage);
   }, [pois, currentPage]);
 
-  const refreshPois = useCallback(async () => {
-    setRefreshing(true);
+  const refetchPois = useCallback(async () => {
     try {
       const res = await fetch("/api/poi");
       const json = await res.json();
       if (json.success) {
         setPois(json.data);
-        toast.success("Data berhasil diperbarui");
-      } else {
-        toast.error("Gagal memperbarui data");
       }
     } catch {
-      toast.error("Terjadi kesalahan saat memperbarui data");
-    } finally {
-      setRefreshing(false);
+      // Silently fail
     }
   }, []);
 
@@ -157,7 +150,6 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
   const [openPopupId, setOpenPopupId] = useState<string | null>(null);
 
   const handleSearchSelect = useCallback((poi: SearchResult) => {
-    // Fly to location on map + auto-open popup (sama seperti peta user)
     setFlyToTarget({ lat: poi.latitude, lng: poi.longitude, zoom: 17 });
     setActiveSearchId(poi.id);
     setOpenPopupId(poi.id);
@@ -254,7 +246,7 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
       const json = await res.json();
       if (!json.success) throw new Error(json.error);
 
-      await refreshPois();
+      await refetchPois();
       toast.success(isEdit ? `POI "${data.title}" berhasil diperbarui` : `POI "${data.title}" berhasil ditambahkan`);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Gagal menyimpan POI";
@@ -274,7 +266,7 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
         </div>
         <div className="flex items-center gap-2">
           <GeoJsonExport />
-          <GeoJsonImport onImportComplete={refreshPois} />
+          <GeoJsonImport onImportComplete={refetchPois} />
           <div className="flex rounded-md border bg-white">
             <button
               onClick={() => {
@@ -304,14 +296,6 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
               Tabel
             </button>
           </div>
-          <button
-            onClick={refreshPois}
-            disabled={refreshing}
-            className="flex items-center gap-1.5 rounded-md border bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
-            Refresh
-          </button>
           <button
             onClick={() => handleAdd()}
             className="flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
@@ -344,7 +328,7 @@ export default function PetaManager({ pois: initialPois }: PetaManagerProps) {
             <Search className="h-5 w-5 text-gray-700" />
           </button>
 
-          {/* Search Panel (sama seperti peta user) */}
+          {/* Search Panel */}
           <div
             className={cn(
               "absolute right-3 top-28 z-[1000] w-80 space-y-3 transition-all duration-200",

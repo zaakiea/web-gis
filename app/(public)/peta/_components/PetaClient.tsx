@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useEffect } from "react";
 import dynamic from "next/dynamic";
 import CategoryFilter from "@/components/map/CategoryFilter";
 import BoundaryFilter from "@/components/map/BoundaryFilter";
 import SearchBox from "@/components/map/SearchBox";
-import { MapPin, Navigation, Crosshair, X } from "lucide-react";
+import { MapPin, Crosshair, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { toast } from "sonner";
 
 const BaseMap = dynamic(() => import("@/components/map/BaseMap"), {
   ssr: false,
@@ -20,10 +21,6 @@ const MapMarkers = dynamic(() => import("@/components/map/MapMarkers"), {
 });
 
 const LocationMarker = dynamic(() => import("@/components/map/LocationMarker"), {
-  ssr: false,
-});
-
-const RoutingMachine = dynamic(() => import("@/components/map/RoutingMachine"), {
   ssr: false,
 });
 
@@ -54,7 +51,8 @@ interface PetaClientProps {
   pois: POI[];
 }
 
-export default function PetaClient({ pois }: PetaClientProps) {
+export default function PetaClient({ pois: initialPois }: PetaClientProps) {
+  const [pois, setPois] = useState<POI[]>(initialPois);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([
     "UMKM",
     "Sejarah",
@@ -62,9 +60,8 @@ export default function PetaClient({ pois }: PetaClientProps) {
     "Wisata",
     "Pendidikan",
   ]);
+
   const [userPosition, setUserPosition] = useState<[number, number] | null>(null);
-  const [routingDestination, setRoutingDestination] = useState<[number, number] | null>(null);
-  const [routeInfo, setRouteInfo] = useState<{ distance: string; duration: string } | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [searchResults, setSearchResults] = useState<POI[]>([]);
   const [activeSearchId, setActiveSearchId] = useState<string | null>(null);
@@ -80,6 +77,32 @@ export default function PetaClient({ pois }: PetaClientProps) {
     return pois.filter((poi) => selectedCategories.includes(poi.category));
   }, [pois, selectedCategories]);
 
+  // Real-time polling: refresh POI data every 30 seconds
+  useEffect(() => {
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch("/api/poi");
+        const json = await res.json();
+        if (json.success && Array.isArray(json.data)) {
+          const newPois: POI[] = json.data;
+          if (JSON.stringify(newPois.map(p => p.id)) !== JSON.stringify(pois.map(p => p.id)) ||
+              JSON.stringify(newPois.map(p => p.title + p.latitude + p.longitude)) !==
+              JSON.stringify(pois.map(p => p.title + p.latitude + p.longitude))) {
+            setPois(newPois);
+            toast.success("Data lokasi diperbarui", {
+              description: `${newPois.length} POI tersedia`,
+              duration: 3000,
+            });
+          }
+        }
+      } catch {
+        // Silently fail on polling errors
+      }
+    }, 30000);
+
+    return () => clearInterval(interval);
+  }, [pois]);
+
   // Search works on ALL POIs, not just filtered
   const handleSearchResultsChange = useCallback((results: POI[]) => {
     setSearchResults(results);
@@ -90,9 +113,6 @@ export default function PetaClient({ pois }: PetaClientProps) {
   const handleSearchSelect = useCallback((poi: POI) => {
     setActiveSearchId(poi.id);
     setOpenPopupId(poi.id);
-    setRoutingDestination([poi.latitude, poi.longitude]);
-    setRouteInfo(null);
-    // Fly to location with zoom
     setFlyToTarget({ lat: poi.latitude, lng: poi.longitude, zoom: 17 });
   }, []);
 
@@ -135,22 +155,8 @@ export default function PetaClient({ pois }: PetaClientProps) {
     setSelectedCategories([]);
   }, []);
 
-  const handleNavigate = useCallback((poi: POI) => {
-    setRoutingDestination([poi.latitude, poi.longitude]);
-    setRouteInfo(null);
-  }, []);
-
   const handleLocationFound = useCallback((lat: number, lng: number) => {
     setUserPosition([lat, lng]);
-  }, []);
-
-  const handleRouteFound = useCallback((distance: string, duration: string) => {
-    setRouteInfo({ distance, duration });
-  }, []);
-
-  const handleRouteClear = useCallback(() => {
-    setRouteInfo(null);
-    setRoutingDestination(null);
   }, []);
 
   const handleFlyToComplete = useCallback(() => {
@@ -175,19 +181,12 @@ export default function PetaClient({ pois }: PetaClientProps) {
           visible={showRt}
           minZoom={15}
         />
-        <MapMarkers 
-          pois={displayPois} 
-          onNavigate={handleNavigate} 
+        <MapMarkers
+          pois={displayPois}
           highlightId={activeSearchId}
           openPopupId={openPopupId}
         />
         <LocationMarker onLocationFound={handleLocationFound} />
-        <RoutingMachine
-          userPosition={userPosition}
-          destination={routingDestination}
-          onRouteFound={handleRouteFound}
-          onRouteClear={handleRouteClear}
-        />
         <MapFlyTo target={flyToTarget} onComplete={handleFlyToComplete} />
       </BaseMap>
 
@@ -207,13 +206,13 @@ export default function PetaClient({ pois }: PetaClientProps) {
         )}
       >
         <div className="rounded-lg border bg-white p-4 shadow-lg">
-          <SearchBox 
-            pois={pois} 
+          <SearchBox
+            pois={pois}
             onSelect={handleSearchSelect}
             onResultsChange={handleSearchResultsChange}
             placeholder="Cari POI..."
           />
-          
+
           {/* Search Results List */}
           {searchResults.length > 0 && (
             <div className="mt-3">
@@ -271,6 +270,7 @@ export default function PetaClient({ pois }: PetaClientProps) {
         />
       </div>
 
+      {/* User Position Display */}
       {userPosition && (
         <div className="absolute bottom-20 left-3 z-[1000] rounded-lg bg-white px-3 py-2 shadow-lg">
           <div className="flex items-center gap-2 text-xs text-gray-600">
@@ -282,31 +282,16 @@ export default function PetaClient({ pois }: PetaClientProps) {
         </div>
       )}
 
-      {routeInfo && (
-        <div className="absolute bottom-20 right-3 z-[1000] rounded-lg bg-white px-4 py-3 shadow-lg">
-          <div className="flex items-center gap-2 text-sm">
-            <Navigation className="h-4 w-4 text-blue-600" />
-            <div>
-              <p className="font-medium text-gray-900">{routeInfo.distance}</p>
-              <p className="text-xs text-gray-500">{routeInfo.duration}</p>
-            </div>
-          </div>
-          <button
-            onClick={handleRouteClear}
-            className="mt-2 w-full rounded bg-red-50 px-2 py-1 text-xs text-red-600 hover:bg-red-100"
-          >
-            Hapus Rute
-          </button>
-        </div>
-      )}
-
+      {/* Status Bar */}
       <div className="absolute bottom-3 left-3 z-[1000] rounded-lg bg-white px-3 py-2 shadow-lg">
-        <p className="text-xs text-gray-500">
-          {searchResults.length > 0 
-            ? `${searchResults.length} hasil pencarian`
-            : `${displayPois.length} dari ${pois.length} lokasi ditampilkan`
-          }
-        </p>
+        <div className="flex items-center gap-2">
+          <p className="text-xs text-gray-500">
+            {searchResults.length > 0
+              ? `${searchResults.length} hasil pencarian`
+              : `${displayPois.length} dari ${pois.length} lokasi ditampilkan`
+            }
+          </p>
+        </div>
       </div>
     </div>
   );

@@ -123,6 +123,7 @@ export default function BoundaryLayer({
 
   useEffect(() => {
     return () => {
+      if (!map) return;
       labelMarkersRef.current.forEach((marker) => {
         if (map.hasLayer(marker)) {
           map.removeLayer(marker);
